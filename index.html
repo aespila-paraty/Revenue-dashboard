@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Revenue Control Dashboard - DSA Global</title>
+    
+    <!-- React y librerías -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/recharts@2.5.0/dist/Recharts.js"></script>
+    
+    <!-- Fuentes -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        .font-display { font-family: 'Instrument Serif', serif; }
+        .font-body { font-family: 'Geist', system-ui, sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script>
+        const { useState } = React;
+        const { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } = Recharts;
+        
+        // DATOS - Extraídos del archivo JSX original
+        const COMPLETED_MONTHS = 4;
+        const MONTHLY_SNAPSHOTS_2026 = {
+          ar:         { 1: { rev:  230211, yoy:   10.99 },  2: { rev:   486849, yoy:   -1.79 },  3: { rev:   628144, yoy:  -10.71 },  4: { rev:   806186, yoy:   26.98, rn:  3229, rnYoy:   25.64 } },
+          bg:         { 1: { rev:  117920, yoy:   41.38 },  2: { rev:   307270, yoy:   64.33 },  3: { rev:   419656, yoy:   44.69 },  4: { rev:   570777, yoy:   28.71, rn:  2913, rnYoy:   15.78 } },
+          coto:       { 1: { rev:   11190, yoy:   -7.05 },  2: { rev:    22380, yoy:   -7.05 },  3: { rev:    68578, yoy:   26.12 },  4: { rev:   191719, yoy:   78.20, rn:  1148, rnYoy:  147.95 } },
+          dunas:      { 1: { rev:  115816, yoy:   40.00 },  2: { rev:   115816, yoy:   40.00 },  3: { rev:   352930, yoy:   56.12 },  4: { rev:   427237, yoy:   42.35, rn:  1730, rnYoy:   27.21 } },
+          exagon:     { 1: { rev:   26295, yoy:  -14.26 },  2: { rev:    88412, yoy:   32.49 },  3: { rev:    88412, yoy:   32.49 },  4: { rev:   118282, yoy:   41.36, rn:   121, rnYoy:  112.28 } },
+          gf:         { 1: { rev: 1811458, yoy:   13.10 },  2: { rev:  3443931, yoy:   15.20 },  3: { rev:  5311230, yoy:   26.75 },  4: { rev:  6681018, yoy:   33.36, rn: 18319, rnYoy:    9.70 } },
+          hovima:     { 1: { rev: 1528809, yoy:   14.12 },  2: { rev:  2660144, yoy:    7.16 },  3: { rev:  3718321, yoy:   10.08 },  4: { rev:  4633031, yoy:   12.23, rn: 18077, rnYoy:    4.41 } },
+          impressive: { 1: { rev:  411661, yoy:   71.09 },  2: { rev:   819653, yoy:   26.83 },  3: { rev:  1392815, yoy:   53.39 },  4: { rev:  2112112, yoy:   47.67, rn:  8019, rnYoy:   34.46 } },
+          mardelmar:  { 1: { rev:   14722, yoy:  -37.38 },  2: { rev:    73361, yoy:    5.78 },  3: { rev:    73361, yoy:    5.78 },  4: { rev:   104427, yoy:    6.39, rn:    99, rnYoy:    8.79 } },
+          maspalomas: { 1: { rev:  142545, yoy:    6.34 },  2: { rev:   236752, yoy:   17.87 },  3: { rev:   395729, yoy:   21.66 },  4: { rev:   488413, yoy:   30.64, rn:  1707, rnYoy:   30.60 } },
+          medbay:     { 1: { rev:   33433, yoy:   15.60 },  2: { rev:   182757, yoy:  -12.89 },  3: { rev:   117356, yoy:  -21.76 },  4: { rev:   180053, yoy:   -5.66, rn:   736, rnYoy:   -8.11 } },
+          nuriasol:   { 1: { rev:   76958, yoy:  451.63 },  2: { rev:   154725, yoy:  349.74 },  3: { rev:   454725, yoy:   88.32 },  4: { rev:   327227, yoy:   32.37, rn:  3310, rnYoy:   16.51 } },
+          olympus:    { 1: { rev:   34788, yoy:  -22.77 },  2: { rev:   156216, yoy:  -11.65 },  3: { rev:   156216, yoy:  -11.65 },  4: { rev:   231012, yoy:   31.16, rn:  1149, rnYoy:  105.18 } },
+          quellyn:    { 1: { rev:  587166, yoy:   54.16 },  2: { rev:  1070960, yoy:   13.33 },  3: { rev:  1669659, yoy:    7.88 },  4: { rev:  2361306, yoy:   12.36, rn: 11767, rnYoy:   10.17 } },
+          serena:     { 1: { rev:   41551, yoy:   92.17 },  2: { rev:   199442, yoy:   59.15 },  3: { rev:   199442, yoy:   59.15 },  4: { rev:   314935, yoy:   70.25, rn:  1538, rnYoy:   61.39 } },
+          smy:        { 1: { rev:  127294, yoy:  358.22 },  2: { rev:   722939, yoy:  950.60 },  3: { rev:   722939, yoy:  950.60 },  4: { rev:   844716, yoy: 1127.57, rn:  3478, rnYoy:  669.47 } },
+          soho:       { 1: { rev:   17822, yoy:   null },  2: { rev:   126545, yoy: 4442.18 },  3: { rev:   126545, yoy: 4442.18 },  4: { rev:   163087, yoy:  153.83, rn:   347, rnYoy: 1635.00 } },
+          tecina:     { 1: { rev:  277833, yoy:   null },  2: { rev:   614525, yoy:   null },  3: { rev:   944485, yoy: 347137.13 },  4: { rev:  1238164, yoy:  489.10, rn:  4798, rnYoy:  464.47 } },
+          estival:    null
+        };
+        
+        const HOTELS = [
+          { key: "gf", name: "GF Hoteles", target: 16815553 },
+          { key: "hovima", name: "HOVIMA", target: 14498845 },
+          { key: "impressive", name: "España (Impressive)", target: 7437670 },
+          { key: "quellyn", name: "Puente Real / Flash / Rosamar (Quellyn)", target: 5605385 },
+          { key: "tecina", name: "Jardín Tecina", target: 3674816 },
+          { key: "estival", name: "Estival Group", target: null },
+          { key: "ar", name: "AR Hoteles", target: 2488468 },
+          { key: "bg", name: "Caballero + Pamplona (BG)", target: 1703919 },
+          { key: "medbay", name: "Mediterraneo Bay", target: 1670593 },
+          { key: "maspalomas", name: "Club Maspalomas", target: 1651919 },
+          { key: "olympus", name: "Olympus", target: 1087512 },
+          { key: "serena", name: "Bahía Serena", target: 1073937 },
+          { key: "dunas", name: "Las Dunas", target: 922574 },
+          { key: "nuriasol", name: "Nuriasol", target: 895534 },
+          { key: "coto", name: "Gran Hotel del Coto", target: 878280 },
+          { key: "soho", name: "Portomagno (Soho Moon)", target: 774919 },
+          { key: "smy", name: "Isla Cristina / Portocolom (Smy)", target: 457247 },
+          { key: "mardelmar", name: "María del Mar", target: 430198 },
+          { key: "exagon", name: "Exagón Park", target: 333875 }
+        ];
+        
+        const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+        
+        function Dashboard() {
+            const [selectedHotel, setSelectedHotel] = useState('gf');
+            
+            const hotel = HOTELS.find(h => h.key === selectedHotel);
+            const snapshots = MONTHLY_SNAPSHOTS_2026[selectedHotel];
+            
+            if (!snapshots) return React.createElement('div', null, 'Sin datos para este hotel');
+            
+            // Construir datos del gráfico
+            const chartData = [];
+            for (let i = 0; i < COMPLETED_MONTHS; i++) {
+                const month = snapshots[i + 1];
+                if (!month) continue;
+                
+                const rev2025 = month.yoy !== null ? Math.round(month.rev / (1 + month.yoy / 100)) : null;
+                
+                chartData.push({
+                    month: MONTHS[i],
+                    '2026': month.rev / 1000000,
+                    '2025': rev2025 ? rev2025 / 1000000 : null,
+                });
+            }
+            
+            // Calcular métricas YTD
+            const lastSnapshot = snapshots[COMPLETED_MONTHS];
+            const revYTD = lastSnapshot.rev;
+            const yoyYTD = lastSnapshot.yoy;
+            const rnYTD = lastSnapshot.rn || null;
+            const rnYoyYTD = lastSnapshot.rnYoy || null;
+            
+            const formatEur = (val) => {
+                if (!val) return '€0';
+                return new Intl.NumberFormat('es-ES', {
+                    style: 'currency',
+                    currency: 'EUR',
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 0,
+                }).format(val);
+            };
+            
+            return React.createElement('div', { className: 'min-h-screen bg-white p-4 md:p-8 font-body' },
+                React.createElement('div', { className: 'max-w-7xl mx-auto' },
+                    // Header
+                    React.createElement('div', { className: 'mb-8' },
+                        React.createElement('h1', { className: 'text-3xl md:text-4xl font-bold text-gray-900 mb-2 font-display' }, 'Revenue Control Dashboard'),
+                        React.createElement('p', { className: 'text-gray-600' }, 'DSA Global • YTD hasta Abril 2026')
+                    ),
+                    
+                    // KPIs
+                    React.createElement('div', { className: 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8' },
+                        // Revenue YTD
+                        React.createElement('div', { className: 'bg-gray-100 rounded-lg p-6 border border-gray-300' },
+                            React.createElement('div', { className: 'text-sm text-gray-600 mb-2' }, 'Revenue YTD'),
+                            React.createElement('div', { className: 'text-2xl md:text-3xl font-bold text-gray-900 mb-2' }, formatEur(revYTD)),
+                            React.createElement('div', { className: 'flex items-center gap-2' },
+                                yoyYTD !== null && yoyYTD >= 0 ? 
+                                    React.createElement('span', { className: 'text-green-600 font-medium' }, '+' + yoyYTD.toFixed(1) + '%') :
+                                yoyYTD !== null ?
+                                    React.createElement('span', { className: 'text-red-600 font-medium' }, yoyYTD.toFixed(1) + '%') :
+                                    React.createElement('span', { className: 'text-gray-400' }, 'N/A'),
+                                React.createElement('span', { className: 'text-gray-500 text-sm' }, 'vs 2025')
+                            )
+                        ),
+                        // Target
+                        React.createElement('div', { className: 'bg-gray-100 rounded-lg p-6 border border-gray-300' },
+                            React.createElement('div', { className: 'text-sm text-gray-600 mb-2' }, 'Target Anual'),
+                            React.createElement('div', { className: 'text-2xl md:text-3xl font-bold text-gray-900 mb-2' }, 
+                                hotel.target ? formatEur(hotel.target) : 'N/A'
+                            ),
+                            hotel.target ? React.createElement('div', { className: 'text-gray-500 text-sm' }, 
+                                'Cumplido: ' + ((revYTD / hotel.target) * 100).toFixed(1) + '%'
+                            ) : null
+                        ),
+                        // Room Nights
+                        rnYTD ? React.createElement('div', { className: 'bg-gray-100 rounded-lg p-6 border border-gray-300' },
+                            React.createElement('div', { className: 'text-sm text-gray-600 mb-2' }, 'Room Nights YTD'),
+                            React.createElement('div', { className: 'text-2xl md:text-3xl font-bold text-gray-900 mb-2' }, 
+                                rnYTD.toLocaleString('es-ES')
+                            ),
+                            rnYoyYTD !== null ? React.createElement('div', { className: 'flex items-center gap-2' },
+                                rnYoyYTD >= 0 ? 
+                                    React.createElement('span', { className: 'text-green-600 font-medium' }, '+' + rnYoyYTD.toFixed(1) + '%') :
+                                    React.createElement('span', { className: 'text-red-600 font-medium' }, rnYoyYTD.toFixed(1) + '%'),
+                                React.createElement('span', { className: 'text-gray-500 text-sm' }, 'vs 2025')
+                            ) : null
+                        ) : null,
+                        // Meses
+                        React.createElement('div', { className: 'bg-gray-100 rounded-lg p-6 border border-gray-300' },
+                            React.createElement('div', { className: 'text-sm text-gray-600 mb-2' }, 'Meses Completados'),
+                            React.createElement('div', { className: 'text-2xl md:text-3xl font-bold text-gray-900 mb-2' }, COMPLETED_MONTHS),
+                            React.createElement('div', { className: 'text-gray-500 text-sm' }, 'de 12 meses')
+                        )
+                    ),
+                    
+                    // Selector
+                    React.createElement('div', { className: 'mb-6' },
+                        React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 
+                            'Seleccionar Cadena Hotelera'
+                        ),
+                        React.createElement('select', {
+                            value: selectedHotel,
+                            onChange: (e) => setSelectedHotel(e.target.value),
+                            className: 'w-full md:w-96 px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900'
+                        }, HOTELS.map(h => 
+                            React.createElement('option', { key: h.key, value: h.key }, h.name)
+                        ))
+                    ),
+                    
+                    // Gráfico
+                    React.createElement('div', { className: 'bg-gray-100 rounded-lg p-6 border border-gray-300' },
+                        React.createElement('h3', { className: 'text-lg font-semibold text-gray-900 mb-4' }, 
+                            hotel.name + ' - Evolución YTD'
+                        ),
+                        React.createElement(ResponsiveContainer, { width: '100%', height: 400 },
+                            React.createElement(LineChart, { data: chartData },
+                                React.createElement(CartesianGrid, { strokeDasharray: '3 3', stroke: '#e5e7eb' }),
+                                React.createElement(XAxis, { dataKey: 'month', stroke: '#6b7280' }),
+                                React.createElement(YAxis, { stroke: '#6b7280', tickFormatter: (val) => val.toFixed(1) + 'M€' }),
+                                React.createElement(Tooltip, {
+                                    formatter: (val) => [formatEur(val * 1000000), ''],
+                                    contentStyle: { backgroundColor: 'white', border: '1px solid #d1d5db', borderRadius: '8px' }
+                                }),
+                                React.createElement(Line, {
+                                    type: 'monotone',
+                                    dataKey: '2026',
+                                    stroke: '#1976d2',
+                                    strokeWidth: 3,
+                                    dot: { fill: '#1976d2', r: 4 },
+                                    name: '2026'
+                                }),
+                                React.createElement(Line, {
+                                    type: 'monotone',
+                                    dataKey: '2025',
+                                    stroke: '#9ca3af',
+                                    strokeWidth: 2,
+                                    strokeDasharray: '5 5',
+                                    dot: { fill: '#9ca3af', r: 3 },
+                                    name: '2025'
+                                })
+                            )
+                        )
+                    ),
+                    
+                    // Footer
+                    React.createElement('div', { className: 'mt-8 pt-6 border-t border-gray-200 text-center text-sm text-gray-500' },
+                        React.createElement('p', null, 'Fuente: Paraty Insights Dashboard Principal • Última actualización: 28/04/2026'),
+                        React.createElement('p', { className: 'mt-2' }, 
+                            'Dashboard creado con Claude.ai • DSA Global Revenue Management'
+                        )
+                    )
+                )
+            );
+        }
+        
+        // Renderizar
+        ReactDOM.render(React.createElement(Dashboard), document.getElementById('root'));
+    </script>
+</body>
+</html>
